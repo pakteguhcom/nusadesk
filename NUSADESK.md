@@ -8,6 +8,13 @@ RustDesk; NusaDesk mengganti identitas visual dan tata letak UI desktop.
 > NusaDesk bukan produk resmi RustDesk. Atribusi "Powered by RustDesk" sengaja
 > dipertahankan di aplikasi.
 
+## Tampilan
+
+| Terang | Gelap |
+| --- | --- |
+| ![Beranda terang](docs/nusadesk/home-light.png) | ![Beranda gelap](docs/nusadesk/home-dark.png) |
+| ![Pengaturan terang](docs/nusadesk/settings-light.png) | ![Pengaturan gelap](docs/nusadesk/settings-dark.png) |
+
 ## Lisensi
 
 RustDesk berlisensi **AGPL-3.0**, dan fork ini mewarisi lisensi yang sama. Jika Anda

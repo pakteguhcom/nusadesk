@@ -360,7 +360,34 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                       letterSpacing: 1.1,
                       fontWeight: FontWeight.w600,
                       color: mutedColor),
+                  minFontSize: 8,
                   maxLines: 1,
+                ),
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: GestureDetector(
+                  onDoubleTap: copyPassword,
+                  child: TextFormField(
+                    controller: model.serverPasswd,
+                    readOnly: true,
+                    decoration: InputDecoration(
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      filled: false,
+                      isDense: true,
+                      contentPadding: EdgeInsets.only(top: 6, bottom: 4),
+                    ),
+                    style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 1.5,
+                        fontFamily: 'monospace'),
+                  ).workaroundFreezeLinuxMint(),
                 ),
               ),
               if (showOneTime)
@@ -380,26 +407,6 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                     onTap: () =>
                         DesktopSettingPage.switch2page(SettingsTabKey.safety)),
             ],
-          ),
-          GestureDetector(
-            onDoubleTap: copyPassword,
-            child: TextFormField(
-              controller: model.serverPasswd,
-              readOnly: true,
-              decoration: InputDecoration(
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                filled: false,
-                isDense: true,
-                contentPadding: EdgeInsets.only(top: 6, bottom: 4),
-              ),
-              style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.5,
-                  fontFamily: 'monospace'),
-            ).workaroundFreezeLinuxMint(),
           ),
         ],
       ),

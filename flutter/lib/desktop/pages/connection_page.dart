@@ -575,6 +575,9 @@ class _ConnectionPageState extends State<ConnectionPage>
                   height: 38.0,
                   child: OutlinedButton.icon(
                     onPressed: () => onConnect(isFileTransfer: true),
+                    style: OutlinedButton.styleFrom(
+                        textStyle: const TextStyle(
+                            fontSize: 14, fontWeight: FontWeight.w500)),
                     icon: const Icon(Icons.folder_copy_outlined, size: 17),
                     label: Text(translate("Transfer file")),
                   ),
