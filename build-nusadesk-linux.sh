@@ -41,6 +41,7 @@ flutter_rust_bridge_codegen --rust-input ./src/flutter_ffi.rs \
   --c-output ./flutter/macos/Runner/bridge_generated.h
 cp ./flutter/macos/Runner/bridge_generated.h ./flutter/ios/Runner/bridge_generated.h
 
+pkg-config --exists libyuv || export PKG_CONFIG_PATH="$PWD/res/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 cargo build --features flutter,linux-pkg-config --lib --release
 (cd flutter && flutter build linux --release)
 

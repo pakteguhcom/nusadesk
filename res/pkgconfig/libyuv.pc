@@ -1,0 +1,10 @@
+# Ubuntu/Debian's libyuv-dev ships no pkg-config file; used by build-nusadesk-linux.sh.
+prefix=/usr
+libdir=${prefix}/lib/x86_64-linux-gnu
+includedir=${prefix}/include
+
+Name: libyuv
+Description: YUV conversion and scaling library
+Version: 0
+Libs: -L${libdir} -lyuv -ljpeg
+Cflags: -I${includedir}
