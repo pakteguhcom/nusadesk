@@ -121,8 +121,8 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
                         stateGlobal.svcStatus.value == SvcStatus.connecting
                     ? kColorWarn
                     : (stateGlobal.svcStatus.value == SvcStatus.ready
-                        ? Color.fromARGB(255, 50, 190, 166)
-                        : Color.fromARGB(255, 224, 79, 95)),
+                        ? MyTheme.success
+                        : Color(0xFFF04438)),
               ),
             ).marginSymmetric(horizontal: em),
             Container(
@@ -313,12 +313,11 @@ class _ConnectionPageState extends State<ConnectionPage>
               children: [
                 Flexible(child: _buildRemoteIDTextField(context)),
               ],
-            ).marginOnly(top: 22),
-            SizedBox(height: 12),
-            Divider().paddingOnly(right: 12),
+            ).marginOnly(top: 24),
+            SizedBox(height: 18),
             Expanded(child: PeerTabPage()),
           ],
-        ).paddingOnly(left: 12.0)),
+        ).paddingOnly(left: 24.0, right: 12.0)),
         if (!isOutgoingOnly) const Divider(height: 1),
         if (!isOutgoingOnly) OnlineStatusWidget()
       ],
@@ -378,16 +377,26 @@ class _ConnectionPageState extends State<ConnectionPage>
   /// UI for the remote ID TextField.
   /// Search for a peer.
   Widget _buildRemoteIDTextField(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     var w = Container(
-      width: 320 + 20 * 2,
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
+      width: 440,
+      padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
       decoration: BoxDecoration(
-          borderRadius: const BorderRadius.all(Radius.circular(13)),
-          border: Border.all(color: Theme.of(context).colorScheme.background)),
+        color: isDark ? MyTheme.surfaceDark : Colors.white,
+        borderRadius: BorderRadius.circular(MyTheme.radiusLarge + 2),
+        border: Border.all(color: isDark ? MyTheme.borderDark : MyTheme.border),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(isDark ? 0.25 : 0.05),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
       child: Ink(
         child: Column(
           children: [
-            getConnectionPageTitle(context, false).marginOnly(bottom: 15),
+            getConnectionPageTitle(context, false).marginOnly(bottom: 16),
             Row(
               children: [
                 Expanded(
@@ -458,13 +467,22 @@ class _ConnectionPageState extends State<ConnectionPage>
                             fontFamily: 'WorkSans',
                             fontSize: 22,
                             height: 1.4,
+                            letterSpacing: 1.0,
                           ),
                           maxLines: 1,
                           cursorColor:
                               Theme.of(context).textTheme.titleLarge?.color,
                           decoration: InputDecoration(
-                              filled: false,
+                              filled: true,
+                              fillColor: isDark
+                                  ? MyTheme.scaffoldDark
+                                  : MyTheme.scaffoldLight,
                               counterText: '',
+                              prefixIcon: Icon(Icons.computer_rounded,
+                                  size: 20,
+                                  color: _idInputFocused.value
+                                      ? MyTheme.accent
+                                      : Theme.of(context).hintColor),
                               hintText: _idInputFocused.value
                                   ? null
                                   : translate('Enter Remote ID'),
@@ -551,24 +569,38 @@ class _ConnectionPageState extends State<ConnectionPage>
               ],
             ),
             Padding(
-              padding: const EdgeInsets.only(top: 13.0),
+              padding: const EdgeInsets.only(top: 14.0),
               child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
                 SizedBox(
-                  height: 28.0,
-                  child: ElevatedButton(
+                  height: 38.0,
+                  child: OutlinedButton.icon(
+                    onPressed: () => onConnect(isFileTransfer: true),
+                    icon: const Icon(Icons.folder_copy_outlined, size: 17),
+                    label: Text(translate("Transfer file")),
+                  ),
+                ),
+                const Spacer(),
+                SizedBox(
+                  height: 38.0,
+                  child: ElevatedButton.icon(
                     onPressed: () {
                       onConnect();
                     },
-                    child: Text(translate("Connect")),
+                    style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 18)),
+                    icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                    label: Text(translate("Connect"),
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Container(
-                  height: 28.0,
-                  width: 28.0,
+                  height: 38.0,
+                  width: 38.0,
                   decoration: BoxDecoration(
-                    border: Border.all(color: Theme.of(context).dividerColor),
-                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                        color: isDark ? MyTheme.borderDark : MyTheme.border),
+                    borderRadius: BorderRadius.circular(MyTheme.radius),
                   ),
                   child: Center(
                     child: StatefulBuilder(
@@ -664,5 +696,6 @@ class _ConnectionPageState extends State<ConnectionPage>
     );
     return Container(
         constraints: const BoxConstraints(maxWidth: 600), child: w);
+
   }
 }

@@ -1,7 +1,7 @@
 [Desktop Entry]
-Name=RustDesk
+Name=NusaDesk
 GenericName=Remote Desktop
-Comment=Remote Desktop
+Comment=Secure remote desktop and support
 Exec=rustdesk %u
 Icon=rustdesk
 Terminal=false
