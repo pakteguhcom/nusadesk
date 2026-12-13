@@ -48,7 +48,7 @@ Nama aplikasi diterapkan lewat mekanisme *custom client* bawaan RustDesk, sehing
   rsvg-convert -w 480 -h 96 res/brand/nusadesk-logo-dark.svg  -o flutter/assets/logo_dark.png
   ```
 
-## Build (Linux x86_64)
+## Build lokal (Linux x86_64)
 
 ```bash
 ./build-nusadesk-linux.sh          # build
@@ -60,6 +60,59 @@ tidak memerlukan vcpkg. Hasilnya ada di `flutter/build/linux/x64/release/bundle/
 Akselerasi hardware (`hwcodec`, butuh ffmpeg dari vcpkg) tidak diaktifkan pada build ini;
 build untuk Windows/macOS dan paket rilis tetap memakai workflow GitHub Actions bawaan
 (`.github/workflows/flutter-build.yml`).
+
+## Build Windows & Android (GitHub Actions)
+
+Build Windows dan Android dijalankan di GitHub Actions repo ini (gratis untuk repo publik),
+memakai pipeline resmi RustDesk (`.github/workflows/flutter-build.yml`) yang sudah
+disesuaikan untuk fork:
+
+* langkah *code signing* milik RustDesk dilewati otomatis (`SIGN_BASE_URL` default `-2`);
+* build nightly tidak lagi terjadwal harian, hanya dijalankan manual;
+* workflow rilis punya izin `contents: write` untuk mengunggah hasil ke **Releases**.
+
+**Cara menjalankan**
+
+* Build uji: tab **Actions → Flutter Nightly Build → Run workflow**. Hasil diunggah ke
+  rilis `nightly`.
+* Rilis bertag: `git tag v1.0.0 && git push origin v1.0.0`. Hasil diunggah ke rilis
+  `v1.0.0`.
+
+Durasi sekitar 1–2 jam. Unduh dari halaman **Releases**:
+
+| Platform | File |
+| --- | --- |
+| Windows | `rustdesk-<versi>-x86_64.exe` / `.msi` (64-bit), juga `aarch64` (ARM) |
+| Android | `rustdesk-<versi>-aarch64.apk` (HP modern), `armv7`, `x86_64`, `universal` |
+| Linux | `.deb`, `.rpm`, AppImage, Flatpak |
+
+Pipeline juga mencoba macOS/iOS/web; job tersebut boleh gagal tanpa sertifikat Apple dan
+tidak memengaruhi hasil Windows/Android. Nama file masih memakai `rustdesk-` karena nama
+biner internal dipertahankan agar skrip build upstream tetap jalan; nama yang tampil di
+aplikasi, ikon, jendela, dan properti `.exe` sudah NusaDesk.
+
+**Penandatanganan APK Android (wajib agar bisa dipasang)**
+
+Tanpa kunci, APK diunggah *unsigned* dan tidak bisa dipasang di HP. Buat keystore sekali,
+simpan baik-baik (kunci yang sama dipakai untuk setiap update), lalu isi *secrets* repo di
+**Settings → Secrets and variables → Actions**:
+
+```bash
+keytool -genkeypair -v -keystore nusadesk.jks -alias nusadesk \
+  -keyalg RSA -keysize 4096 -validity 10000
+base64 -w0 nusadesk.jks   # salin hasilnya ke ANDROID_SIGNING_KEY
+```
+
+| Secret | Isi |
+| --- | --- |
+| `ANDROID_SIGNING_KEY` | keystore dalam base64 |
+| `ANDROID_ALIAS` | `nusadesk` |
+| `ANDROID_KEY_STORE_PASSWORD` | kata sandi keystore |
+| `ANDROID_KEY_PASSWORD` | kata sandi kunci |
+
+**Windows SmartScreen**: `.exe` tanpa sertifikat code-signing akan memunculkan peringatan
+"Windows protected your PC" (klik *More info → Run anyway*). Untuk distribusi ke
+pelanggan, beli sertifikat code-signing dan tambahkan langkah tanda tangan.
 
 ### Server sendiri
 
