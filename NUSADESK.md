@@ -86,8 +86,7 @@ Durasi sekitar 1–2 jam. Unduh dari halaman **Releases**:
 | Android | `rustdesk-<versi>-aarch64.apk` (HP modern), `armv7`, `x86_64`, `universal` |
 | Linux | `.deb`, `.rpm`, AppImage, Flatpak |
 
-Pipeline juga mencoba macOS/iOS/web; job tersebut boleh gagal tanpa sertifikat Apple dan
-tidak memengaruhi hasil Windows/Android. Nama file masih memakai `rustdesk-` karena nama
+Build macOS dan iOS sudah dihapus dari pipeline (butuh sertifikat Apple). Nama file masih memakai `rustdesk-` karena nama
 biner internal dipertahankan agar skrip build upstream tetap jalan; nama yang tampil di
 aplikasi, ikon, jendela, dan properti `.exe` sudah NusaDesk.
 
