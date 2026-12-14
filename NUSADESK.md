@@ -115,6 +115,14 @@ pelanggan, beli sertifikat code-signing dan tambahkan langkah tanda tangan.
 
 ### Server sendiri
 
-Agar NusaDesk tidak bergantung pada server publik RustDesk, jalankan
-[rustdesk-server](https://github.com/rustdesk/rustdesk-server) (hbbs/hbbr) sendiri lalu
-isi **Pengaturan → Jaringan → Server ID/Relay** beserta kuncinya.
+Server NusaDesk (hbbs/hbbr resmi RustDesk) dipasang di VPS dengan satu perintah:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/pakteguhcom/nusadesk/main/deploy/install-nusadesk-server.sh | sudo bash
+```
+
+Buka port **TCP 21115–21119** dan **UDP 21116** di firewall penyedia VPS. Alamat dan
+public key server sudah ditanam sebagai bawaan di aplikasi lewat `BRAND_ID_SERVER`,
+`BRAND_RELAY_SERVER` dan `BRAND_SERVER_KEY` (`src/common.rs`); pengguna masih bisa
+menggantinya di **Pengaturan → Jaringan**. Kosongkan ketiganya untuk kembali ke server
+publik RustDesk. Jangan pernah membagikan `/var/lib/nusadesk-server/id_ed25519`.

@@ -2522,9 +2522,9 @@ pub const BRAND_APP_NAME: &str = "NusaDesk";
 
 /// Default server of this fork, empty to keep RustDesk's public server. Users can still
 /// change it in Settings > Network.
-pub const BRAND_ID_SERVER: &str = "";
-pub const BRAND_RELAY_SERVER: &str = "";
-pub const BRAND_SERVER_KEY: &str = "";
+pub const BRAND_ID_SERVER: &str = "45.76.191.48";
+pub const BRAND_RELAY_SERVER: &str = "45.76.191.48";
+pub const BRAND_SERVER_KEY: &str = "Hcl9E+OIqlUruQkLDNRA0Dzj4VK9MbkWiIPSu9gG8+U=";
 
 #[inline]
 pub fn apply_brand() {
