@@ -578,7 +578,9 @@ abstract class BasePeerCard extends StatelessWidget {
     final List<MenuEntryBase<String>> menuItems = [
       _connectAction(context),
       _transferFileAction(context),
-      if (!isViewCameraMenuHidden()) _viewCameraAction(context),
+      // Android devices cannot share their camera.
+      if (!isViewCameraMenuHidden() && peer.platform != kPeerPlatformAndroid)
+        _viewCameraAction(context),
       if (!isTerminalMenuHidden()) _terminalAction(context),
     ];
 
@@ -669,7 +671,8 @@ abstract class BasePeerCard extends StatelessWidget {
       entries: [
         action('Connect'),
         action('Transfer file', isFileTransfer: true),
-        if (!isViewCameraMenuHidden()) action('View camera', isViewCamera: true),
+        if (!isViewCameraMenuHidden() && peer.platform != kPeerPlatformAndroid)
+          action('View camera', isViewCamera: true),
         if (!isTerminalMenuHidden()) action('Terminal', isTerminal: true),
         if (peer.platform == kPeerPlatformWindows && !isTerminalMenuHidden())
           action('Terminal (Run as administrator)', isTerminalRunAsAdmin: true),

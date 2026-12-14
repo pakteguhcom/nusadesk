@@ -138,3 +138,21 @@ public key server sudah ditanam sebagai bawaan di aplikasi lewat `BRAND_ID_SERVE
 `BRAND_RELAY_SERVER` dan `BRAND_SERVER_KEY` (`src/common.rs`); pengguna masih bisa
 menggantinya di **Pengaturan → Jaringan**. Kosongkan ketiganya untuk kembali ke server
 publik RustDesk. Jangan pernah membagikan `/var/lib/nusadesk-server/id_ed25519`.
+
+### Situs web & Pernyataan Privasi (Cloudflare Pages)
+
+Situs `nusadesk.pakteguh.com` ada di folder `website/` (HTML statis, tanpa build):
+`index.html` (beranda), `privacy.html` (Pernyataan Privasi, terbuka di `/privacy`).
+Menu About di aplikasi menautkan ke `https://nusadesk.pakteguh.com` dan
+`https://nusadesk.pakteguh.com/privacy` (konstanta `kBrandWebsite` / `kBrandPrivacyUrl` di
+`flutter/lib/common.dart`).
+
+Pasang sekali di Cloudflare:
+1. Dashboard → **Workers & Pages** → **Create** → tab **Pages** → **Connect to Git** → pilih
+   repo `pakteguhcom/nusadesk`.
+2. Production branch `main`; Framework preset **None**; Build command **dikosongkan**;
+   Build output directory **`website`**. Klik **Save and Deploy**.
+3. Settings → Builds → **Build watch paths**: include `website/*` (agar perubahan kode
+   aplikasi tidak memicu deploy).
+4. Tab **Custom domains** → **Set up a custom domain** → `nusadesk.pakteguh.com`. Karena DNS
+   `pakteguh.com` sudah di Cloudflare, record CNAME dibuat otomatis.
