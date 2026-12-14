@@ -109,6 +109,18 @@ base64 -w0 nusadesk.jks   # salin hasilnya ke ANDROID_SIGNING_KEY
 | `ANDROID_KEY_STORE_PASSWORD` | kata sandi keystore |
 | `ANDROID_KEY_PASSWORD` | kata sandi kunci |
 
+**Nama paket Android**: `com.pakteguh.nusadesk` (kelas Kotlin di
+`flutter/android/app/src/main/kotlin/com/pakteguh/nusadesk/`; hanya `ffi.FFI` yang tetap,
+sesuai aturan JNI di `AGENTS.md`). Karena nama paket berbeda dari RustDesk, NusaDesk bisa
+dipasang berdampingan dengan RustDesk, tetapi APK lama (`com.carriez.flutter_hbb`) tidak
+ter-update otomatis: copot dulu versi lama.
+
+**Google Play Protect** bisa memblokir APK yang dipasang di luar Play Store karena aplikasi
+meminta izin Aksesibilitas dan perekaman layar. Untuk uji coba: Play Store → profil →
+Play Protect → ⚙️ → matikan sementara "Pindai aplikasi". Untuk distribusi: terbitkan di
+Play Store, atau daftarkan nama paket dan sertifikat di Android Developer Console
+(verifikasi developer).
+
 **Windows SmartScreen**: `.exe` tanpa sertifikat code-signing akan memunculkan peringatan
 "Windows protected your PC" (klik *More info → Run anyway*). Untuk distribusi ke
 pelanggan, beli sertifikat code-signing dan tambahkan langkah tanda tangan.
