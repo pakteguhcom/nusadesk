@@ -86,7 +86,7 @@ Durasi sekitar 1–2 jam. Unduh dari halaman **Releases**:
 | Android | `rustdesk-<versi>-aarch64.apk` (HP modern), `armv7`, `x86_64`, `universal` |
 | Linux | `.deb`, `.rpm`, AppImage, Flatpak |
 
-Build macOS dan iOS (butuh sertifikat Apple) serta Linux riscv64 sudah dihapus dari pipeline. Job `build-rustdesk-web` memang selalu dilewati (dinonaktifkan oleh RustDesk). Bila build APK kena batas unduhan Maven (429), build otomatis diulang hingga 4 kali. Nama file masih memakai `rustdesk-` karena nama
+Build macOS dan iOS (butuh sertifikat Apple) serta Linux riscv64 dan Linux armv7 (32-bit, UI lama Sciter) sudah dihapus dari pipeline. Job `build-rustdesk-web` memang selalu dilewati (dinonaktifkan oleh RustDesk). Bila build APK kena batas unduhan Maven (429), build otomatis diulang hingga 4 kali. Nama file masih memakai `rustdesk-` karena nama
 biner internal dipertahankan agar skrip build upstream tetap jalan; nama yang tampil di
 aplikasi, ikon, jendela, dan properti `.exe` sudah NusaDesk.
 
