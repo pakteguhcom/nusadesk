@@ -2520,9 +2520,25 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
 /// A signed `custom.txt` can still override it.
 pub const BRAND_APP_NAME: &str = "NusaDesk";
 
+/// Default server of this fork, empty to keep RustDesk's public server. Users can still
+/// change it in Settings > Network.
+pub const BRAND_ID_SERVER: &str = "";
+pub const BRAND_RELAY_SERVER: &str = "";
+pub const BRAND_SERVER_KEY: &str = "";
+
 #[inline]
 pub fn apply_brand() {
     *config::APP_NAME.write().unwrap() = BRAND_APP_NAME.to_owned();
+    let mut defaults = config::DEFAULT_SETTINGS.write().unwrap();
+    for (key, value) in [
+        (keys::OPTION_CUSTOM_RENDEZVOUS_SERVER, BRAND_ID_SERVER),
+        (keys::OPTION_RELAY_SERVER, BRAND_RELAY_SERVER),
+        (keys::OPTION_KEY, BRAND_SERVER_KEY),
+    ] {
+        if !value.is_empty() {
+            defaults.insert(key.to_owned(), value.to_owned());
+        }
+    }
 }
 
 pub fn load_custom_client() {
