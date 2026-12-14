@@ -1096,6 +1096,10 @@ jobs:
           JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
         run: |
           export PATH=/usr/lib/jvm/java-17-openjdk-amd64/bin:$PATH
+          # NusaDesk: fetch Maven Central artifacts from Google's mirror (repo.maven.apache.org
+          # answers HTTP 429 to some runners for long stretches).
+          mkdir -p ~/.gradle/init.d
+          cp ./res/gradle/maven-central-mirror.gradle ~/.gradle/init.d/
           # NusaDesk: Maven Central sometimes answers 429 when several APK jobs start together;
           # retry the Gradle build with growing pauses instead of failing the job.
           flutter_build_apk() {
@@ -1321,6 +1325,10 @@ jobs:
           JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
         run: |
           export PATH=/usr/lib/jvm/java-17-openjdk-amd64/bin:$PATH
+          # NusaDesk: fetch Maven Central artifacts from Google's mirror (repo.maven.apache.org
+          # answers HTTP 429 to some runners for long stretches).
+          mkdir -p ~/.gradle/init.d
+          cp ./res/gradle/maven-central-mirror.gradle ~/.gradle/init.d/
           # NusaDesk: Maven Central sometimes answers 429 when several APK jobs start together;
           # retry the Gradle build with growing pauses instead of failing the job.
           flutter_build_apk() {

@@ -1,0 +1,23 @@
+// CI only (copied to ~/.gradle/init.d/ by flutter-build.yml): Maven Central answers HTTP 429
+// to some GitHub-hosted runners, so point every repo.maven.apache.org repository of every build,
+// including Flutter's included Gradle plugin build, at Google's mirror of Maven Central.
+def nusaMirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+def nusaUseMirror = { RepositoryHandler repos ->
+    repos.withType(MavenArtifactRepository).configureEach { repo ->
+        if (repo.url.toString().startsWith('https://repo.maven.apache.org/maven2')) {
+            repo.url = nusaMirror
+        }
+    }
+}
+beforeSettings { settings ->
+    nusaUseMirror(settings.pluginManagement.repositories)
+    nusaUseMirror(settings.buildscript.repositories)
+    try {
+        nusaUseMirror(settings.dependencyResolutionManagement.repositories)
+    } catch (ignored) {
+    }
+}
+allprojects {
+    nusaUseMirror(buildscript.repositories)
+    nusaUseMirror(repositories)
+}
