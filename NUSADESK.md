@@ -82,13 +82,16 @@ Durasi sekitar 1–2 jam. Unduh dari halaman **Releases**:
 
 | Platform | File |
 | --- | --- |
-| Windows | `rustdesk-<versi>-x86_64.exe` / `.msi` (64-bit), juga `aarch64` (ARM) |
-| Android | `rustdesk-<versi>-aarch64.apk` (HP modern), `armv7`, `x86_64`, `universal` |
+| Windows | `nusadesk-<versi>-x86_64.exe` / `.msi` (64-bit), juga `aarch64` (ARM) |
+| Android | `nusadesk-<versi>-aarch64.apk` (HP modern), `armv7`, `x86_64`, `universal` |
 | Linux | `.deb`, `.rpm`, AppImage, Flatpak |
 
-Build macOS dan iOS (butuh sertifikat Apple) serta Linux riscv64 dan Linux armv7 (32-bit, UI lama Sciter) sudah dihapus dari pipeline. Job `build-rustdesk-web` memang selalu dilewati (dinonaktifkan oleh RustDesk). Bila build APK kena batas unduhan Maven (429), build otomatis diulang hingga 4 kali. Nama file masih memakai `rustdesk-` karena nama
-biner internal dipertahankan agar skrip build upstream tetap jalan; nama yang tampil di
-aplikasi, ikon, jendela, dan properti `.exe` sudah NusaDesk.
+Build macOS dan iOS (butuh sertifikat Apple) serta Linux riscv64 dan Linux armv7 (32-bit, UI lama Sciter) sudah dihapus dari pipeline. Job `build-rustdesk-web` memang selalu dilewati (dinonaktifkan oleh RustDesk). Bila build APK kena batas unduhan Maven (429), build otomatis diulang hingga 4 kali. File rilis
+diterbitkan sebagai `nusadesk-*` (langkah "Name release files NusaDesk" menyalin hasil
+build `rustdesk-*`, karena skrip build upstream masih memakai nama biner internal
+`rustdesk`). MSI dibangun dengan `--app-name NusaDesk -m NusaDesk`, sehingga installer,
+folder `C:\Program Files\NusaDesk`, dan *Apps & features* memakai nama NusaDesk.
+Nama paket Linux (`dpkg`/`rpm`) masih `rustdesk`.
 
 **Penandatanganan APK Android (wajib agar bisa dipasang)**
 
