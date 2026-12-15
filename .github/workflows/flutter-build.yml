@@ -591,12 +591,16 @@ jobs:
           for f in ./SignOutput/rustdesk-*.msi; do
             [ -f "$f" ] || continue
             b=$(basename "$f"); n="nusadesk-${b#rustdesk-}"; n="${n/-signed.apk/.apk}"
-            cp "$f" "$(dirname "$f")/$n"; echo "$f -> $n"
+            # Some outputs sit in root-owned dirs (built in Docker): fall back to sudo.
+            cp "$f" "$(dirname "$f")/$n" 2>/dev/null || sudo cp "$f" "$(dirname "$f")/$n"
+            echo "$f -> $n"
           done
           for f in ./SignOutput/rustdesk-*.exe; do
             [ -f "$f" ] || continue
             b=$(basename "$f"); n="nusadesk-${b#rustdesk-}"; n="${n/-signed.apk/.apk}"
-            cp "$f" "$(dirname "$f")/$n"; echo "$f -> $n"
+            # Some outputs sit in root-owned dirs (built in Docker): fall back to sudo.
+            cp "$f" "$(dirname "$f")/$n" 2>/dev/null || sudo cp "$f" "$(dirname "$f")/$n"
+            echo "$f -> $n"
           done
 
       - name: Publish Release
@@ -834,7 +838,9 @@ jobs:
           for f in ./SignOutput/rustdesk-*.exe; do
             [ -f "$f" ] || continue
             b=$(basename "$f"); n="nusadesk-${b#rustdesk-}"; n="${n/-signed.apk/.apk}"
-            cp "$f" "$(dirname "$f")/$n"; echo "$f -> $n"
+            # Some outputs sit in root-owned dirs (built in Docker): fall back to sudo.
+            cp "$f" "$(dirname "$f")/$n" 2>/dev/null || sudo cp "$f" "$(dirname "$f")/$n"
+            echo "$f -> $n"
           done
 
       - name: Publish Release
@@ -1171,7 +1177,9 @@ jobs:
           for f in "${{steps.sign-rustdesk.outputs.signedReleaseFile}}"; do
             [ -f "$f" ] || continue
             b=$(basename "$f"); n="nusadesk-${b#rustdesk-}"; n="${n/-signed.apk/.apk}"
-            cp "$f" "$(dirname "$f")/$n"; echo "$f -> $n"
+            # Some outputs sit in root-owned dirs (built in Docker): fall back to sudo.
+            cp "$f" "$(dirname "$f")/$n" 2>/dev/null || sudo cp "$f" "$(dirname "$f")/$n"
+            echo "$f -> $n"
           done
 
       - name: Publish signed apk package
@@ -1190,7 +1198,9 @@ jobs:
           for f in signed-apk/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}.apk; do
             [ -f "$f" ] || continue
             b=$(basename "$f"); n="nusadesk-${b#rustdesk-}"; n="${n/-signed.apk/.apk}"
-            cp "$f" "$(dirname "$f")/$n"; echo "$f -> $n"
+            # Some outputs sit in root-owned dirs (built in Docker): fall back to sudo.
+            cp "$f" "$(dirname "$f")/$n" 2>/dev/null || sudo cp "$f" "$(dirname "$f")/$n"
+            echo "$f -> $n"
           done
 
       - name: Publish unsigned apk package
@@ -1395,7 +1405,9 @@ jobs:
           for f in "${{steps.sign-rustdesk.outputs.signedReleaseFile}}"; do
             [ -f "$f" ] || continue
             b=$(basename "$f"); n="nusadesk-${b#rustdesk-}"; n="${n/-signed.apk/.apk}"
-            cp "$f" "$(dirname "$f")/$n"; echo "$f -> $n"
+            # Some outputs sit in root-owned dirs (built in Docker): fall back to sudo.
+            cp "$f" "$(dirname "$f")/$n" 2>/dev/null || sudo cp "$f" "$(dirname "$f")/$n"
+            echo "$f -> $n"
           done
 
       - name: Publish signed apk package
@@ -1414,7 +1426,9 @@ jobs:
           for f in signed-apk/rustdesk-${{ env.VERSION }}-universal${{ env.suffix }}.apk; do
             [ -f "$f" ] || continue
             b=$(basename "$f"); n="nusadesk-${b#rustdesk-}"; n="${n/-signed.apk/.apk}"
-            cp "$f" "$(dirname "$f")/$n"; echo "$f -> $n"
+            # Some outputs sit in root-owned dirs (built in Docker): fall back to sudo.
+            cp "$f" "$(dirname "$f")/$n" 2>/dev/null || sudo cp "$f" "$(dirname "$f")/$n"
+            echo "$f -> $n"
           done
 
       - name: Publish unsigned apk package
@@ -1846,12 +1860,16 @@ jobs:
           for f in rustdesk-*.deb; do
             [ -f "$f" ] || continue
             b=$(basename "$f"); n="nusadesk-${b#rustdesk-}"; n="${n/-signed.apk/.apk}"
-            cp "$f" "$(dirname "$f")/$n"; echo "$f -> $n"
+            # Some outputs sit in root-owned dirs (built in Docker): fall back to sudo.
+            cp "$f" "$(dirname "$f")/$n" 2>/dev/null || sudo cp "$f" "$(dirname "$f")/$n"
+            echo "$f -> $n"
           done
           for f in rustdesk-*.rpm; do
             [ -f "$f" ] || continue
             b=$(basename "$f"); n="nusadesk-${b#rustdesk-}"; n="${n/-signed.apk/.apk}"
-            cp "$f" "$(dirname "$f")/$n"; echo "$f -> $n"
+            # Some outputs sit in root-owned dirs (built in Docker): fall back to sudo.
+            cp "$f" "$(dirname "$f")/$n" 2>/dev/null || sudo cp "$f" "$(dirname "$f")/$n"
+            echo "$f -> $n"
           done
 
       - name: Publish debian/rpm package
@@ -1919,7 +1937,9 @@ jobs:
           for f in res/rustdesk-${{ env.VERSION }}*.zst; do
             [ -f "$f" ] || continue
             b=$(basename "$f"); n="nusadesk-${b#rustdesk-}"; n="${n/-signed.apk/.apk}"
-            cp "$f" "$(dirname "$f")/$n"; echo "$f -> $n"
+            # Some outputs sit in root-owned dirs (built in Docker): fall back to sudo.
+            cp "$f" "$(dirname "$f")/$n" 2>/dev/null || sudo cp "$f" "$(dirname "$f")/$n"
+            echo "$f -> $n"
           done
 
       - name: Publish archlinux package
@@ -2181,7 +2201,9 @@ jobs:
           for f in rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}-sciter.deb; do
             [ -f "$f" ] || continue
             b=$(basename "$f"); n="nusadesk-${b#rustdesk-}"; n="${n/-signed.apk/.apk}"
-            cp "$f" "$(dirname "$f")/$n"; echo "$f -> $n"
+            # Some outputs sit in root-owned dirs (built in Docker): fall back to sudo.
+            cp "$f" "$(dirname "$f")/$n" 2>/dev/null || sudo cp "$f" "$(dirname "$f")/$n"
+            echo "$f -> $n"
           done
 
       - name: Publish debian package
@@ -2252,7 +2274,9 @@ jobs:
           for f in ./appimage/rustdesk-${{ env.VERSION }}-*.AppImage; do
             [ -f "$f" ] || continue
             b=$(basename "$f"); n="nusadesk-${b#rustdesk-}"; n="${n/-signed.apk/.apk}"
-            cp "$f" "$(dirname "$f")/$n"; echo "$f -> $n"
+            # Some outputs sit in root-owned dirs (built in Docker): fall back to sudo.
+            cp "$f" "$(dirname "$f")/$n" 2>/dev/null || sudo cp "$f" "$(dirname "$f")/$n"
+            echo "$f -> $n"
           done
 
       - name: Publish appimage package
@@ -2349,7 +2373,9 @@ jobs:
           for f in flatpak/rustdesk-${{ env.VERSION }}-${{ matrix.job.arch }}${{ matrix.job.suffix }}.flatpak; do
             [ -f "$f" ] || continue
             b=$(basename "$f"); n="nusadesk-${b#rustdesk-}"; n="${n/-signed.apk/.apk}"
-            cp "$f" "$(dirname "$f")/$n"; echo "$f -> $n"
+            # Some outputs sit in root-owned dirs (built in Docker): fall back to sudo.
+            cp "$f" "$(dirname "$f")/$n" 2>/dev/null || sudo cp "$f" "$(dirname "$f")/$n"
+            echo "$f -> $n"
           done
 
       - name: Publish flatpak package
