@@ -834,5 +834,9 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Enable Unicode input", "Aktifkan input Unicode"),
         ("unicode-input-tip", "Tangkap teks Unicode yang dikirim oleh alat seperti KeePassXC Auto-Type. Memerlukan sumber input 1."),
         ("Remote terminal access requires an active desktop session", "Akses terminal jarak jauh memerlukan sesi desktop yang aktif"),
+        ("nusadesk-reset-settings", "Kembalikan ke setelan standar"),
+        ("nusadesk-reset-settings-desc", "Kembalikan pengaturan server, jaringan, dan keamanan ke bawaan NusaDesk. Gunakan bila perangkat offline atau tidak bisa terhubung."),
+        ("nusadesk-reset-settings-tip", "Pengaturan server, jaringan, proxy, dan keamanan di perangkat ini akan kembali ke bawaan NusaDesk. Kata sandi, tema, dan bahasa tidak berubah. Lanjutkan?"),
+        ("nusadesk-reset-settings-done", "Pengaturan dikembalikan ke standar"),
     ].iter().cloned().collect();
 }

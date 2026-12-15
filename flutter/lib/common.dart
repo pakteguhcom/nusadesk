@@ -3829,6 +3829,48 @@ const kBrandWebsite = 'https://nusadesk.pakteguh.com';
 const kBrandWebsiteLabel = 'nusadesk.pakteguh.com';
 const kBrandPrivacyUrl = 'https://nusadesk.pakteguh.com/privacy';
 
+/// NusaDesk: put this device's settings (server, network, security) back to the
+/// built-in defaults, so a wrong setting cannot leave the device offline.
+/// Appearance and language (local options) are kept, and so are two-factor
+/// authentication and trusted devices, which need their own verification.
+Future<void> resetToDefaultSettings() async {
+  const keep = {
+    '2fa',
+    'enable-trusted-devices',
+    'trusted-device-expiration-days',
+  };
+  final Map<String, dynamic> options =
+      jsonDecode(await bind.mainGetOptions()) as Map<String, dynamic>;
+  for (final key in options.keys) {
+    if (keep.contains(key)) continue;
+    await bind.mainSetOption(key: key, value: '');
+  }
+  await bind.mainSetSocks(proxy: '', username: '', password: '');
+}
+
+void showResetSettingsDialog(OverlayDialogManager dialogManager,
+    {VoidCallback? onDone}) {
+  dialogManager.show((setState, close, context) {
+    submit() async {
+      close();
+      await resetToDefaultSettings();
+      showToast(translate('nusadesk-reset-settings-done'));
+      onDone?.call();
+    }
+
+    return CustomAlertDialog(
+      title: Text(translate('nusadesk-reset-settings')),
+      content: Text(translate('nusadesk-reset-settings-tip')),
+      actions: [
+        dialogButton('Cancel', onPressed: close, isOutline: true),
+        dialogButton('OK', onPressed: submit),
+      ],
+      onSubmit: submit,
+      onCancel: close,
+    );
+  });
+}
+
 // NusaDesk does not show a "Powered by" line.
 Widget loadPowered(BuildContext context) => const SizedBox.shrink();
 

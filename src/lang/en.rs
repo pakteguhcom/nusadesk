@@ -296,5 +296,9 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("wayland-drm-tip", "For unattended access on Wayland, try DRM screen capture, or use X11 if it does not work."),
         ("login-wayland-drm-tip", "To access the Wayland login screen, try DRM screen capture or switch it to X11."),
         ("unicode-input-tip", "Capture Unicode text sent by tools such as KeePassXC Auto-Type. Requires input source 1."),
+        ("nusadesk-reset-settings", "Reset to default settings"),
+        ("nusadesk-reset-settings-desc", "Restore the server, network and security settings to the NusaDesk defaults. Use this when the device is offline or cannot connect."),
+        ("nusadesk-reset-settings-tip", "Server, network, proxy and security settings on this device will return to the NusaDesk defaults. Your password, theme and language are kept. Continue?"),
+        ("nusadesk-reset-settings-done", "Settings restored to defaults"),
     ].iter().cloned().collect();
 }

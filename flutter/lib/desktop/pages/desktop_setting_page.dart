@@ -429,8 +429,23 @@ class _GeneralState extends State<_General> {
         if (!isWeb) WaylandCard(),
         other(),
         if (!bind.isIncomingOnly()) keyboardShortcuts(),
+        if (!isWeb) resetSettings(),
       ],
     ).marginOnly(bottom: _kListViewBottomMargin);
+  }
+
+  Widget resetSettings() {
+    return _Card(title: 'nusadesk-reset-settings', children: [
+      Text(
+        translate('nusadesk-reset-settings-desc'),
+        style: TextStyle(color: MyTheme.textMuted, fontSize: 13),
+      ).marginOnly(left: _kContentHMargin, bottom: 8),
+      _Button('nusadesk-reset-settings', () {
+        showResetSettingsDialog(gFFI.dialogManager, onDone: () {
+          if (mounted) setState(() {});
+        });
+      }),
+    ]);
   }
 
   Widget keyboardShortcuts() {

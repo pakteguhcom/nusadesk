@@ -1057,6 +1057,21 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
             tiles: enhancementsTiles,
           ),
         SettingsSection(
+          title: Text(translate('nusadesk-reset-settings')),
+          tiles: [
+            SettingsTile(
+              title: Text(translate('nusadesk-reset-settings')),
+              description: Text(translate('nusadesk-reset-settings-desc')),
+              leading: Icon(Icons.restart_alt_rounded),
+              onPressed: (context) => showResetSettingsDialog(
+                  gFFI.dialogManager,
+                  onDone: () {
+                    if (mounted) setState(() {});
+                  }),
+            ),
+          ],
+        ),
+        SettingsSection(
           title: Text(translate("About")),
           tiles: [
             SettingsTile(

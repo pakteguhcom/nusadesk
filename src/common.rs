@@ -2539,6 +2539,13 @@ pub fn apply_brand() {
             defaults.insert(key.to_owned(), value.to_owned());
         }
     }
+    drop(defaults);
+    // The NusaDesk server (open-source hbbs/hbbr) has no account API, so login,
+    // address book and groups cannot work: hide them.
+    config::HARD_SETTINGS
+        .write()
+        .unwrap()
+        .insert("disable-account".to_owned(), "Y".to_owned());
 }
 
 pub fn load_custom_client() {
