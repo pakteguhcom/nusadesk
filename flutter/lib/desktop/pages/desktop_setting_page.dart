@@ -421,6 +421,7 @@ class _GeneralState extends State<_General> {
       controller: scrollController,
       children: [
         if (!isWeb) service(),
+        if (isWindows && !bind.isOutgoingOnly()) startWithWindows(),
         theme(),
         _Card(title: 'Language', children: [language()]),
         if (!isWeb) hwcodec(),
@@ -432,6 +433,29 @@ class _GeneralState extends State<_General> {
         if (!isWeb) resetSettings(),
       ],
     ).marginOnly(bottom: _kListViewBottomMargin);
+  }
+
+  Widget startWithWindows() {
+    return _Card(title: 'nusadesk-startup', children: [
+      _OptionCheckBox(
+        context,
+        'nusadesk-start-with-windows',
+        'nusadesk-start-with-windows',
+        isServer: false,
+        optGetter: isStartWithWindows,
+        optSetter: (_, v) async {
+          if (!setStartWithWindows(v)) {
+            showToast(translate('Failed'));
+          }
+        },
+      ),
+      Text(
+        translate(bind.mainIsInstalled()
+            ? 'nusadesk-start-with-windows-installed-tip'
+            : 'nusadesk-start-with-windows-portable-tip'),
+        style: TextStyle(color: MyTheme.textMuted, fontSize: 13),
+      ).marginOnly(left: _kContentHMargin, top: 4),
+    ]);
   }
 
   Widget resetSettings() {

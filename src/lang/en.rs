@@ -300,5 +300,11 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("nusadesk-reset-settings-desc", "Restore the server, network and security settings to the NusaDesk defaults. Use this when the device is offline or cannot connect."),
         ("nusadesk-reset-settings-tip", "Server, network, proxy and security settings on this device will return to the NusaDesk defaults. Your password, theme and language are kept. Continue?"),
         ("nusadesk-reset-settings-done", "Settings restored to defaults"),
+        ("nusadesk-safety-title", "Before sharing your screen"),
+        ("nusadesk-safety-text", "Only allow access to people you know and trust. If a stranger asks you to install NusaDesk or share your screen, for example over the phone, do not continue."),
+        ("nusadesk-startup", "Startup"),
+        ("nusadesk-start-with-windows", "Start NusaDesk when Windows starts"),
+        ("nusadesk-start-with-windows-installed-tip", "NusaDesk is installed: its service already starts with Windows, so this device can be reached even before anyone signs in. This option also opens the NusaDesk window after you sign in."),
+        ("nusadesk-start-with-windows-portable-tip", "NusaDesk is not installed: turn this on to open NusaDesk automatically after you sign in. To reach this device before anyone signs in, install NusaDesk."),
     ].iter().cloned().collect();
 }

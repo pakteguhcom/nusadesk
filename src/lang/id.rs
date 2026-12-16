@@ -838,5 +838,11 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("nusadesk-reset-settings-desc", "Kembalikan pengaturan server, jaringan, dan keamanan ke bawaan NusaDesk. Gunakan bila perangkat offline atau tidak bisa terhubung."),
         ("nusadesk-reset-settings-tip", "Pengaturan server, jaringan, proxy, dan keamanan di perangkat ini akan kembali ke bawaan NusaDesk. Kata sandi, tema, dan bahasa tidak berubah. Lanjutkan?"),
         ("nusadesk-reset-settings-done", "Pengaturan dikembalikan ke standar"),
+        ("nusadesk-safety-title", "Sebelum berbagi layar"),
+        ("nusadesk-safety-text", "Izinkan akses hanya untuk orang yang Anda kenal dan percayai. Jika orang yang tidak dikenal meminta Anda memasang NusaDesk atau membagikan layar, misalnya lewat telepon, jangan lanjutkan."),
+        ("nusadesk-startup", "Mulai otomatis"),
+        ("nusadesk-start-with-windows", "Jalankan NusaDesk saat Windows dinyalakan"),
+        ("nusadesk-start-with-windows-installed-tip", "NusaDesk sudah terpasang: layanannya sudah otomatis berjalan saat Windows menyala, sehingga perangkat ini bisa diakses bahkan sebelum ada yang login. Opsi ini juga membuka jendela NusaDesk setelah Anda login."),
+        ("nusadesk-start-with-windows-portable-tip", "NusaDesk belum terpasang: aktifkan agar NusaDesk terbuka otomatis setelah Anda login. Agar perangkat bisa diakses sebelum ada yang login, pasang (install) NusaDesk."),
     ].iter().cloned().collect();
 }

@@ -24,12 +24,24 @@ use crate::{PixelBuffer, Pixfmt};
 pub const PRIMARY_CAMERA_IDX: usize = 0;
 lazy_static::lazy_static! {
     static ref SYNC_CAMERA_DISPLAYS: Arc<Mutex<Vec<DisplayInfo>>> = Arc::new(Mutex::new(Vec::new()));
+    // Camera behind each entry of SYNC_CAMERA_DISPLAYS: cameras that fail to open are left
+    // out of the list, so a display index is not always the camera's own index.
+    static ref SYNC_CAMERA_INDICES: Mutex<Vec<u32>> = Mutex::new(Vec::new());
 }
 
 #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
 const CAMERA_NOT_SUPPORTED: &str = "This platform doesn't support camera yet";
 
 pub struct Cameras;
+
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+fn is_infrared_camera(name: &str) -> bool {
+    let name = name.to_lowercase();
+    name.contains(" ir ")
+        || name.ends_with(" ir")
+        || name.contains("infrared")
+        || name.contains("windows hello")
+}
 
 // pre-condition
 pub fn primary_camera_exists() -> bool {
@@ -97,6 +109,9 @@ impl Cameras {
                             }
                         }
                         let camera = Self::create_camera(&camera_index)?;
+                        if let CameraIndex::Index(i) = camera_index {
+                            *SYNC_CAMERA_INDICES.lock().unwrap() = vec![i];
+                        }
                         let resolution = camera.resolution();
                         let (width, height) = (resolution.width() as i32, resolution.height() as i32);
                         camera_displays.push(DisplayInfo {
@@ -117,8 +132,26 @@ impl Cameras {
                         });
                     } else {
                         let mut x = 0;
+                        let mut indices = Vec::new();
+                        // Many laptops also list a Windows Hello (infrared) camera, which shows
+                        // no usable picture: put such cameras after the others.
+                        let mut cameras = cameras.clone();
+                        cameras.sort_by_key(|info| is_infrared_camera(&info.human_name()));
                         for info in &cameras {
-                            let camera = Self::create_camera(info.index())?;
+                            // One camera that cannot be opened (busy, IR-only, unsupported
+                            // format) must not hide the others.
+                            let camera = match Self::create_camera(info.index()) {
+                                Ok(camera) => camera,
+                                Err(e) => {
+                                    hbb_common::log::warn!("skip camera {}: {}", info.human_name(), e);
+                                    continue;
+                                }
+                            };
+                            if let CameraIndex::Index(i) = info.index() {
+                                indices.push(*i);
+                            } else {
+                                indices.push(camera_displays.len() as u32);
+                            }
                             let resolution = camera.resolution();
                             let (width, height) = (resolution.width() as i32, resolution.height() as i32);
                             camera_displays.push(DisplayInfo {
@@ -139,6 +172,7 @@ impl Cameras {
                             });
                             x += width;
                         }
+                        *SYNC_CAMERA_INDICES.lock().unwrap() = indices;
                     }
                 }
                 Ok(camera_displays.clone())
@@ -160,7 +194,27 @@ impl Cameras {
         }
     }
 
+    fn format_types() -> Vec<RequestedFormatType> {
+        if cfg!(target_os = "linux") {
+            vec![RequestedFormatType::None]
+        } else {
+            // Built-in laptop cameras often cannot deliver their highest resolution in a
+            // format that can be decoded: fall back to other formats, then the driver default.
+            vec![
+                RequestedFormatType::AbsoluteHighestResolution,
+                RequestedFormatType::AbsoluteHighestFrameRate,
+                RequestedFormatType::None,
+            ]
+        }
+    }
+
     fn create_camera(index: &CameraIndex) -> ResultType<Camera> {
+        Self::create_camera_ex(index, false)
+    }
+
+    /// With `open`, the camera's stream is opened too, and a format whose stream cannot be
+    /// opened is skipped (Windows only, where this happens with built-in cameras).
+    fn create_camera_ex(index: &CameraIndex, open: bool) -> ResultType<Camera> {
         #[cfg(target_os = "macos")]
         if !is_camera_supported() {
             bail!("Camera is not supported on this macOS version");
@@ -169,23 +223,52 @@ impl Cameras {
         if !nokhwa::nokhwa_check() {
             bail!("Camera permission not granted");
         }
-        let format_type = if cfg!(target_os = "linux") {
-            RequestedFormatType::None
-        } else {
-            RequestedFormatType::AbsoluteHighestResolution
-        };
-        let result = Camera::new(
-            index.clone(),
-            RequestedFormat::new::<RgbAFormat>(format_type),
-        );
-        match result {
-            Ok(camera) => Ok(camera),
-            Err(e) => bail!("create camera{} error:  {}", index, e),
+        let open = open && cfg!(target_os = "windows");
+        let mut last_err = String::new();
+        for format_type in Self::format_types() {
+            match Camera::new(index.clone(), RequestedFormat::new::<RgbAFormat>(format_type)) {
+                Ok(mut camera) => {
+                    if !open {
+                        return Ok(camera);
+                    }
+                    match camera.open_stream() {
+                        Ok(()) => return Ok(camera),
+                        Err(e) => {
+                            last_err = format!("{format_type}: open stream: {e}");
+                            hbb_common::log::warn!("camera{}: {}", index, last_err);
+                        }
+                    }
+                }
+                Err(e) => {
+                    last_err = format!("{format_type}: {e}");
+                    hbb_common::log::warn!("camera{}: {}", index, last_err);
+                }
+            }
         }
+        bail!("create camera{} error: {}", index, last_err)
+    }
+
+    /// The camera behind display `display_idx` of the list `all_info` returned.
+    fn camera_index(display_idx: usize) -> CameraIndex {
+        let indices = SYNC_CAMERA_INDICES.lock().unwrap();
+        CameraIndex::Index(
+            indices
+                .get(display_idx)
+                .copied()
+                .unwrap_or(display_idx as u32),
+        )
     }
 
     pub fn get_camera_resolution(index: usize) -> ResultType<Resolution> {
-        let index = CameraIndex::Index(index as u32);
+        // The camera may already be streaming: use the size found when it was listed.
+        if let Some(d) = SYNC_CAMERA_DISPLAYS.lock().unwrap().get(index) {
+            return Ok(Resolution {
+                width: d.width,
+                height: d.height,
+                ..Default::default()
+            });
+        }
+        let index = Self::camera_index(index);
         let camera = Self::create_camera(&index)?;
         let resolution = camera.resolution();
         Ok(Resolution {
@@ -240,8 +323,8 @@ pub struct CameraCapturer;
 impl CameraCapturer {
     #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
     fn new(current: usize) -> ResultType<Self> {
-        let index = CameraIndex::Index(current as u32);
-        let camera = Cameras::create_camera(&index)?;
+        let index = Cameras::camera_index(current);
+        let camera = Cameras::create_camera_ex(&index, true)?;
         Ok(CameraCapturer {
             camera,
             data: Vec::new(),

@@ -3002,6 +3002,13 @@ int getWindowsTargetBuildNumber() {
   return getWindowsTargetBuildNumber_();
 }
 
+/// NusaDesk: whether NusaDesk opens when the user signs in to Windows.
+bool isStartWithWindows() => isWindows && isStartWithWindows_();
+
+/// NusaDesk: turn "Start NusaDesk when Windows starts" on or off.
+bool setStartWithWindows(bool enable) =>
+    isWindows && setStartWithWindows_(enable);
+
 /// Indicating we need to use compatible ui mode.
 ///
 /// [Conditions]
