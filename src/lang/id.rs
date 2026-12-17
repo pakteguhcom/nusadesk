@@ -846,5 +846,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("nusadesk-start-with-windows-portable-tip", "NusaDesk belum terpasang: aktifkan agar NusaDesk terbuka otomatis setelah Anda login. Agar perangkat bisa diakses sebelum ada yang login, pasang (install) NusaDesk."),
         ("nusadesk-id-taken", "ID ini sudah dipakai perangkat lain. Silakan pilih ID lain."),
         ("nusadesk-id-timeout", "Server NusaDesk tidak menjawab. Periksa koneksi lalu coba lagi."),
+        ("nusadesk-camera-share", "Bagikan kamera"),
+        ("nusadesk-camera-restart-tip", "Izin kamera diberikan. Hentikan lalu mulai lagi layanan agar kamera bisa dibagikan."),
+        ("nusadesk-android-camera-tip", "Kamera HP belum bisa dibagikan. Di HP, buka NusaDesk, aktifkan \"Bagikan kamera\" lalu mulai ulang layanan."),
     ].iter().cloned().collect();
 }

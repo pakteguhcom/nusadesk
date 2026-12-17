@@ -2060,7 +2060,10 @@ impl Connection<'_> {
             pi.hostname = DEVICE_NAME.lock().unwrap().clone();
             pi.platform = "Android".into();
         }
-        #[cfg(all(target_os = "macos", not(feature = "unix-file-copy-paste")))]
+        #[cfg(any(
+            target_os = "android",
+            all(target_os = "macos", not(feature = "unix-file-copy-paste"))
+        ))]
         let mut platform_additions = serde_json::Map::new();
         #[cfg(any(
             target_os = "windows",
@@ -2123,7 +2126,18 @@ impl Connection<'_> {
             platform_additions.insert("support_view_camera".into(), json!(true));
         }
 
-        #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+        // NusaDesk: the Android camera capture reports a size once the camera can be used.
+        #[cfg(target_os = "android")]
+        if camera::primary_camera_exists() {
+            platform_additions.insert("support_view_camera".into(), json!(true));
+        }
+
+        #[cfg(any(
+            target_os = "linux",
+            target_os = "windows",
+            target_os = "macos",
+            target_os = "android"
+        ))]
         if !platform_additions.is_empty() {
             pi.platform_additions = serde_json::to_string(&platform_additions).unwrap_or("".into());
         }

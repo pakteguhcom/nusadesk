@@ -29,7 +29,7 @@ lazy_static::lazy_static! {
     static ref SYNC_CAMERA_INDICES: Mutex<Vec<u32>> = Mutex::new(Vec::new());
 }
 
-#[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
+#[cfg(target_os = "ios")]
 const CAMERA_NOT_SUPPORTED: &str = "This platform doesn't support camera yet";
 
 pub struct Cameras;
@@ -287,7 +287,7 @@ impl Cameras {
     }
 }
 
-#[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
+#[cfg(target_os = "ios")]
 impl Cameras {
     pub fn all_info() -> ResultType<Vec<DisplayInfo>> {
         return Ok(Vec::new());
@@ -317,7 +317,7 @@ pub struct CameraCapturer {
     last_data: Vec<u8>, // for faster compare and copy
 }
 
-#[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
+#[cfg(target_os = "ios")]
 pub struct CameraCapturer;
 
 impl CameraCapturer {
@@ -333,9 +333,111 @@ impl CameraCapturer {
     }
 
     #[allow(dead_code)]
-    #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
+    #[cfg(target_os = "ios")]
     fn new(_current: usize) -> ResultType<Self> {
         bail!(CAMERA_NOT_SUPPORTED);
+    }
+}
+
+#[cfg(target_os = "android")]
+impl Cameras {
+    fn android_camera() -> Option<DisplayInfo> {
+        let (width, height) = crate::android::ffi::get_camera_size();
+        if width == 0 || height == 0 {
+            return None;
+        }
+        Some(DisplayInfo {
+            x: 0,
+            y: 0,
+            name: "Camera".to_owned(),
+            width: width as _,
+            height: height as _,
+            online: true,
+            cursor_embedded: false,
+            scale: 1.0,
+            original_resolution: Some(Resolution {
+                width: width as _,
+                height: height as _,
+                ..Default::default()
+            })
+            .into(),
+            ..Default::default()
+        })
+    }
+
+    pub fn all_info() -> ResultType<Vec<DisplayInfo>> {
+        let displays: Vec<DisplayInfo> = Self::android_camera().into_iter().collect();
+        *SYNC_CAMERA_DISPLAYS.lock().unwrap() = displays.clone();
+        *SYNC_CAMERA_INDICES.lock().unwrap() = (0..displays.len() as u32).collect();
+        Ok(displays)
+    }
+
+    pub fn exists(index: usize) -> bool {
+        index == PRIMARY_CAMERA_IDX && Self::android_camera().is_some()
+    }
+
+    pub fn get_camera_resolution(index: usize) -> ResultType<Resolution> {
+        match Self::android_camera() {
+            Some(info) if index == PRIMARY_CAMERA_IDX => Ok(Resolution {
+                width: info.width,
+                height: info.height,
+                ..Default::default()
+            }),
+            _ => bail!("No camera found at index {}", index),
+        }
+    }
+
+    pub fn get_sync_cameras() -> Vec<DisplayInfo> {
+        let cameras = SYNC_CAMERA_DISPLAYS.lock().unwrap().clone();
+        if cameras.is_empty() {
+            return Self::all_info().unwrap_or_default();
+        }
+        cameras
+    }
+
+    pub fn get_capturer(current: usize) -> ResultType<Box<dyn TraitCapturer>> {
+        Ok(Box::new(CameraCapturer::new(current)?))
+    }
+}
+
+/// Frames come from MainService's camera capture as packed I420 and leave as RGBA.
+#[cfg(target_os = "android")]
+pub struct CameraCapturer {
+    width: usize,
+    height: usize,
+    i420: Vec<u8>,
+    last: Vec<u8>,
+    rgba: Vec<u8>,
+}
+
+#[cfg(target_os = "android")]
+impl CameraCapturer {
+    fn new(current: usize) -> ResultType<Self> {
+        if current != PRIMARY_CAMERA_IDX {
+            bail!("No camera found at index {}", current);
+        }
+        let (width, height) = crate::android::ffi::get_camera_size();
+        if width == 0 || height == 0 {
+            bail!("Camera is not available");
+        }
+        if let Err(e) = crate::android::ffi::call_main_service_set_by_name("start_camera", None, None)
+        {
+            bail!("Failed to start the camera: {:?}", e);
+        }
+        Ok(CameraCapturer {
+            width,
+            height,
+            i420: Vec::new(),
+            last: Vec::new(),
+            rgba: Vec::new(),
+        })
+    }
+}
+
+#[cfg(target_os = "android")]
+impl Drop for CameraCapturer {
+    fn drop(&mut self) {
+        crate::android::ffi::call_main_service_set_by_name("stop_camera", None, None).ok();
     }
 }
 
@@ -386,7 +488,38 @@ impl TraitCapturer for CameraCapturer {
         }
     }
 
-    #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
+    #[cfg(target_os = "android")]
+    fn frame<'a>(&'a mut self, _timeout: std::time::Duration) -> std::io::Result<Frame<'a>> {
+        if crate::android::ffi::get_camera_raw(&mut self.i420, &mut self.last).is_none() {
+            return Err(io::ErrorKind::WouldBlock.into());
+        }
+        let (w, h) = (self.width, self.height);
+        let (cw, ch) = ((w + 1) / 2, (h + 1) / 2);
+        if self.i420.len() < w * h + 2 * cw * ch {
+            return Err(io::ErrorKind::WouldBlock.into());
+        }
+        self.rgba.resize(w * h * 4, 0);
+        let y = self.i420.as_ptr();
+        unsafe {
+            let u = y.add(w * h);
+            let v = u.add(cw * ch);
+            crate::I420ToABGR(
+                y,
+                w as _,
+                u,
+                cw as _,
+                v,
+                cw as _,
+                self.rgba.as_mut_ptr(),
+                (w * 4) as _,
+                w as _,
+                h as _,
+            );
+        }
+        Ok(Frame::PixelBuffer(crate::PixelBuffer::new(&self.rgba, w, h)))
+    }
+
+    #[cfg(target_os = "ios")]
     fn frame<'a>(&'a mut self, _timeout: std::time::Duration) -> std::io::Result<Frame<'a>> {
         Err(io::Error::new(
             io::ErrorKind::Other,

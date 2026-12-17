@@ -614,6 +614,12 @@ class _PermissionCheckerState extends State<PermissionChecker> {
                   ))
                 ]),
           PermissionRow(
+            translate("nusadesk-camera-share"),
+            serverModel.cameraOk,
+            serverModel.toggleCamera,
+            enabled: !permissionChangeLocked,
+          ),
+          PermissionRow(
             translate("Enable clipboard"),
             serverModel.clipboardOk,
             serverModel.toggleClipboard,

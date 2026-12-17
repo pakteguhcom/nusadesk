@@ -122,13 +122,17 @@ class MainService : Service() {
                     val peerId = jsonObject["peer_id"] as String
                     val authorized = jsonObject["authorized"] as Boolean
                     val isFileTransfer = jsonObject["is_file_transfer"] as Boolean
+                    val isViewCamera = jsonObject.optBoolean("is_view_camera", false)
                     val type = if (isFileTransfer) {
                         translate("Transfer file")
+                    } else if (isViewCamera) {
+                        translate("View camera")
                     } else {
                         translate("Share screen")
                     }
                     if (authorized) {
-                        if (!isFileTransfer && !isStart) {
+                        // A camera session needs no screen capture.
+                        if (!isFileTransfer && !isViewCamera && !isStart) {
                             startCapture()
                         }
                         onClientAuthorizedNotification(id, type, username, peerId)
@@ -165,6 +169,18 @@ class MainService : Service() {
                 } catch (e: JSONException) {
                     e.printStackTrace()
                 }
+            }
+            "start_camera" -> {
+                Log.d(logTag, "from rust:start_camera")
+                if (CameraCapture.hasPermission(this)) {
+                    // Android 11+ only lets a foreground service of type camera use it.
+                    setCameraForegroundService(true)
+                }
+                CameraCapture.start(this)
+            }
+            "stop_camera" -> {
+                Log.d(logTag, "from rust:stop_camera")
+                CameraCapture.stop()
             }
             "stop_capture" -> {
                 Log.d(logTag, "from rust:stop_capture")
@@ -256,10 +272,24 @@ class MainService : Service() {
         FFI.startServer(configPath, homePath, "")
         FFI.setInputServiceOpen(InputService.isOpen)
 
-        createForegroundNotification()
+        // NusaDesk camera: declare the camera type while the user is starting the service,
+        // since Android does not allow adding it later from the background.
+        CameraCapture.refreshInfo(this)
+        cameraForegroundService = CameraCapture.hasPermission(this)
+        try {
+            createForegroundNotification()
+        } catch (error: SecurityException) {
+            if (!cameraForegroundService) {
+                throw error
+            }
+            Log.w(logTag, "Camera foreground service type refused, starting without it", error)
+            cameraForegroundService = false
+            createForegroundNotification()
+        }
     }
 
     override fun onDestroy() {
+        CameraCapture.stop()
         checkMediaPermission()
         stopService(Intent(this, FloatingWindowService::class.java))
         super.onDestroy()
@@ -881,7 +911,28 @@ class MainService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && microphoneForegroundService) {
             serviceType = serviceType or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && cameraForegroundService) {
+            serviceType = serviceType or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
+        }
         return serviceType
+    }
+
+    private var cameraForegroundService = false
+
+    private fun setCameraForegroundService(enabled: Boolean) {
+        if (cameraForegroundService == enabled) {
+            return
+        }
+        cameraForegroundService = enabled
+        try {
+            createForegroundNotification()
+        } catch (error: SecurityException) {
+            cameraForegroundService = !enabled
+            Log.e(logTag, "Failed to update the camera foreground service type", error)
+        } catch (error: IllegalStateException) {
+            cameraForegroundService = !enabled
+            Log.e(logTag, "Failed to update the camera foreground service type", error)
+        }
     }
 
     private fun setMediaProjectionForegroundService(enabled: Boolean): Boolean {

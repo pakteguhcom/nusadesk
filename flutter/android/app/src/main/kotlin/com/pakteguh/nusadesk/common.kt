@@ -83,6 +83,9 @@ fun requestPermission(context: Context, type: String) {
     XXPermissions.with(context)
         .permission(type)
         .request { _, all ->
+            if (all && type == CAMERA) {
+                CameraCapture.refreshInfo(context)
+            }
             if (all) {
                 Handler(Looper.getMainLooper()).post {
                     MainActivity.flutterMethodChannel?.invokeMethod(

@@ -308,5 +308,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("nusadesk-start-with-windows-portable-tip", "NusaDesk is not installed: turn this on to open NusaDesk automatically after you sign in. To reach this device before anyone signs in, install NusaDesk."),
         ("nusadesk-id-taken", "This ID is already used by another device. Choose another one."),
         ("nusadesk-id-timeout", "No answer from the NusaDesk server. Check the connection and try again."),
+        ("nusadesk-camera-share", "Share camera"),
+        ("nusadesk-camera-restart-tip", "Camera access granted. Stop and start the service again so the camera can be shared."),
+        ("nusadesk-android-camera-tip", "The phone camera cannot be shared. On the phone, open NusaDesk, turn on \"Share camera\" and start the service again."),
     ].iter().cloned().collect();
 }

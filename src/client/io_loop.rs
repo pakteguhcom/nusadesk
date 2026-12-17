@@ -1689,6 +1689,8 @@ impl<T: InvokeUiSession> Remote<T> {
                 "upgrade_remote_rustdesk_client_to_{1.3.9}_tip",
                 "",
             );
+        } else if peer_platform == "Android" {
+            self.handler.on_error("nusadesk-android-camera-tip");
         } else {
             self.handler.on_error("view_camera_unsupported_tip");
         }

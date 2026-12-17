@@ -31,6 +31,7 @@ class ServerModel with ChangeNotifier {
   bool _inputOk = false;
   bool _audioOk = false;
   bool _fileOk = false;
+  bool _cameraOk = false;
   bool _clipboardOk = false;
   bool _showElevation = false;
   bool hideCm = false;
@@ -63,6 +64,8 @@ class ServerModel with ChangeNotifier {
   bool get audioOk => _audioOk;
 
   bool get fileOk => _fileOk;
+
+  bool get cameraOk => _cameraOk;
 
   bool get clipboardOk => _clipboardOk;
 
@@ -217,6 +220,14 @@ class ServerModel with ChangeNotifier {
     final fileOption = await bind.mainGetOption(key: kOptionEnableFileTransfer);
     _fileOk = fileOption != 'N';
 
+    // NusaDesk camera: shared with "View camera" sessions when allowed.
+    if (!await AndroidPermissionManager.check(kCamera)) {
+      _cameraOk = false;
+    } else {
+      final cameraOption = await bind.mainGetOption(key: kOptionEnableCamera);
+      _cameraOk = cameraOption != 'N';
+    }
+
     // clipboard
     final clipOption = await bind.mainGetOption(key: kOptionEnableClipboard);
     _clipboardOk = clipOption != 'N';
@@ -309,6 +320,27 @@ class ServerModel with ChangeNotifier {
     _audioOk = !_audioOk;
     bind.mainSetOption(
         key: kOptionEnableAudio, value: _audioOk ? defaultOptionYes : 'N');
+    notifyListeners();
+  }
+
+  toggleCamera() async {
+    if (clients.any((c) => !c.disconnected)) {
+      await showClientsMayNotBeChangedAlert(parent.target);
+    }
+    if (!_cameraOk && !await AndroidPermissionManager.check(kCamera)) {
+      final res = await AndroidPermissionManager.request(kCamera);
+      if (!res) {
+        showToast(translate('Failed'));
+        return;
+      }
+      if (_isStart) {
+        showToast(translate('nusadesk-camera-restart-tip'));
+      }
+    }
+
+    _cameraOk = !_cameraOk;
+    bind.mainSetOption(
+        key: kOptionEnableCamera, value: _cameraOk ? defaultOptionYes : 'N');
     notifyListeners();
   }
 
