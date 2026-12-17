@@ -19,6 +19,8 @@ import android.util.Size
 import androidx.core.content.ContextCompat
 import ffi.FFI
 import java.nio.ByteBuffer
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * NusaDesk: shares the device camera with a "View camera" session.
@@ -32,7 +34,11 @@ object CameraCapture {
     private const val MAX_HEIGHT = 720
     private const val MIN_FRAME_INTERVAL_MS = 66L // about 15 frames per second
 
-    private var cameraId: String? = null
+    private data class Source(val id: String, val name: String, val size: Size)
+
+    // Index 0 is the back camera, index 1 the front camera (when the device has them).
+    private var sources: List<Source> = emptyList()
+    private var current = -1
     private var size: Size? = null
 
     private var thread: HandlerThread? = null
@@ -48,55 +54,83 @@ object CameraCapture {
         ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
             PackageManager.PERMISSION_GRANTED
 
-    /** Picks the back camera (or the first one) and a frame size, and tells Rust. */
+    /** Lists the back and front cameras with a frame size each, and tells Rust. */
     fun refreshInfo(context: Context) {
         synchronized(lock) {
             if (device != null) {
                 return
             }
-            cameraId = null
-            size = null
+            val found = mutableListOf<Source>()
             try {
                 if (hasPermission(context)) {
                     val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
                     val ids = manager.cameraIdList
-                    val id = ids.firstOrNull {
-                        manager.getCameraCharacteristics(it)
-                            .get(CameraCharacteristics.LENS_FACING) ==
-                            CameraCharacteristics.LENS_FACING_BACK
-                    } ?: ids.firstOrNull()
-                    if (id != null) {
-                        val map = manager.getCameraCharacteristics(id)
-                            .get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
-                        val chosen = map?.getOutputSizes(ImageFormat.YUV_420_888)
-                            ?.filter {
-                                it.width <= MAX_WIDTH && it.height <= MAX_HEIGHT &&
-                                    it.width % 2 == 0 && it.height % 2 == 0
+                    for ((facing, name) in listOf(
+                        CameraCharacteristics.LENS_FACING_BACK to "Back camera",
+                        CameraCharacteristics.LENS_FACING_FRONT to "Front camera",
+                    )) {
+                        for (id in ids) {
+                            val characteristics = manager.getCameraCharacteristics(id)
+                            if (characteristics.get(CameraCharacteristics.LENS_FACING) != facing) {
+                                continue
                             }
-                            ?.maxByOrNull { it.width * it.height }
-                        if (chosen != null) {
-                            cameraId = id
-                            size = chosen
+                            val chosen = pickSize(characteristics) ?: continue
+                            found.add(Source(id, translate(name), chosen))
+                            break
+                        }
+                    }
+                    if (found.isEmpty()) {
+                        val id = ids.firstOrNull()
+                        val chosen = id?.let { pickSize(manager.getCameraCharacteristics(it)) }
+                        if (id != null && chosen != null) {
+                            found.add(Source(id, translate("Camera"), chosen))
                         }
                     }
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to read the camera list", e)
             }
-            val s = size
-            FFI.setCameraInfo(s?.width ?: 0, s?.height ?: 0)
+            sources = found
+            val info = JSONArray()
+            for (source in found) {
+                info.put(JSONObject().apply {
+                    put("name", source.name)
+                    put("width", source.size.width)
+                    put("height", source.size.height)
+                })
+            }
+            FFI.setCameraInfo(info.toString())
         }
     }
 
+    private fun pickSize(characteristics: CameraCharacteristics): Size? {
+        val map = characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
+        return map?.getOutputSizes(ImageFormat.YUV_420_888)
+            ?.filter {
+                it.width <= MAX_WIDTH && it.height <= MAX_HEIGHT &&
+                    it.width % 2 == 0 && it.height % 2 == 0
+            }
+            ?.maxByOrNull { it.width * it.height }
+    }
+
+    /** Opens camera [index], closing another one that is open. */
     @SuppressLint("MissingPermission")
-    fun start(context: Context): Boolean {
+    fun start(context: Context, index: Int): Boolean {
+        synchronized(lock) {
+            if (device != null || reader != null) {
+                if (current == index) {
+                    return true
+                }
+            }
+        }
+        stop()
         refreshInfo(context)
         synchronized(lock) {
-            if (device != null) {
-                return true
-            }
-            val id = cameraId ?: return false
-            val s = size ?: return false
+            val source = sources.getOrNull(index) ?: return false
+            val id = source.id
+            val s = source.size
+            current = index
+            size = s
             try {
                 val t = HandlerThread(TAG).also { it.start() }
                 val h = Handler(t.looper)
@@ -111,8 +145,8 @@ object CameraCapture {
                 manager.openCamera(id, object : CameraDevice.StateCallback() {
                     override fun onOpened(camera: CameraDevice) {
                         synchronized(lock) {
-                            if (reader == null) {
-                                // Stopped while the camera was opening.
+                            if (reader !== r) {
+                                // Stopped or switched while the camera was opening.
                                 camera.close()
                                 return
                             }
@@ -123,15 +157,17 @@ object CameraCapture {
 
                     override fun onDisconnected(camera: CameraDevice) {
                         Log.w(TAG, "Camera disconnected")
-                        stop()
+                        camera.close()
+                        stopIfCurrent(r)
                     }
 
                     override fun onError(camera: CameraDevice, error: Int) {
                         Log.e(TAG, "Camera error $error")
-                        stop()
+                        camera.close()
+                        stopIfCurrent(r)
                     }
                 }, h)
-                Log.d(TAG, "Camera $id opening at ${s.width}x${s.height}")
+                Log.d(TAG, "Camera $index ($id) opening at ${s.width}x${s.height}")
                 return true
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to start the camera", e)
@@ -139,6 +175,25 @@ object CameraCapture {
         }
         stop()
         return false
+    }
+
+    /** Stops camera [index] unless another camera has been started since. */
+    fun stop(index: Int) {
+        synchronized(lock) {
+            if (current != index) {
+                return
+            }
+        }
+        stop()
+    }
+
+    private fun stopIfCurrent(r: ImageReader) {
+        synchronized(lock) {
+            if (reader !== r) {
+                return
+            }
+        }
+        stop()
     }
 
     @Suppress("DEPRECATION")
@@ -179,6 +234,7 @@ object CameraCapture {
 
     fun stop() {
         synchronized(lock) {
+            current = -1
             FFI.setFrameRawEnable("camera", false)
             try {
                 session?.close()

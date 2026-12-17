@@ -27,8 +27,8 @@ lazy_static! {
     static ref AUDIO_RAW: Mutex<FrameRaw> = Mutex::new(FrameRaw::new("audio", MAX_AUDIO_FRAME_TIMEOUT));
     // NusaDesk camera: packed I420 frames from MainService's camera capture.
     static ref CAMERA_RAW: Mutex<FrameRaw> = Mutex::new(FrameRaw::new("camera", MAX_CAMERA_FRAME_TIMEOUT));
-    // Size of the frames the camera capture sends, (0, 0) when no camera can be used.
-    static ref CAMERA_SIZE: Mutex<(usize, usize)> = Mutex::new((0, 0));
+    // Cameras MainService can share, in order: back camera first, then front camera.
+    static ref CAMERAS: Mutex<Vec<AndroidCamera>> = Mutex::new(Vec::new());
     static ref NDK_CONTEXT_INITED: Mutex<bool> = Default::default();
     static ref MEDIA_CODEC_INFOS: RwLock<Option<MediaCodecInfos>> = RwLock::new(None);
     static ref CLIPBOARD_MANAGER: RwLock<Option<GlobalRef>> = RwLock::new(None);
@@ -110,24 +110,33 @@ pub fn get_camera_raw<'a>(dst: &mut Vec<u8>, last: &mut Vec<u8>) -> Option<()> {
     CAMERA_RAW.lock().ok()?.take(dst, last)
 }
 
-/// Width and height of the camera frames, (0, 0) when no camera can be used.
-pub fn get_camera_size() -> (usize, usize) {
-    *CAMERA_SIZE.lock().unwrap()
+#[derive(Debug, Clone, Deserialize)]
+pub struct AndroidCamera {
+    pub name: String,
+    pub width: usize,
+    pub height: usize,
+}
+
+/// The cameras that can be shared, empty when none can be used.
+pub fn get_cameras() -> Vec<AndroidCamera> {
+    CAMERAS.lock().unwrap().clone()
 }
 
 #[no_mangle]
-pub extern "system" fn Java_ffi_FFI_setCameraInfo(
-    _env: JNIEnv,
-    _class: JClass,
-    width: jni::sys::jint,
-    height: jni::sys::jint,
-) {
-    let size = if width > 0 && height > 0 {
-        (width as usize, height as usize)
-    } else {
-        (0, 0)
-    };
-    *CAMERA_SIZE.lock().unwrap() = size;
+pub extern "system" fn Java_ffi_FFI_setCameraInfo(env: JNIEnv, _class: JClass, info: JString) {
+    let mut env = env;
+    let cameras = env
+        .get_string(&info)
+        .ok()
+        .and_then(|info| {
+            let info: String = info.into();
+            serde_json::from_str::<Vec<AndroidCamera>>(&info).ok()
+        })
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|c| c.width > 0 && c.height > 0)
+        .collect();
+    *CAMERAS.lock().unwrap() = cameras;
 }
 
 #[no_mangle]

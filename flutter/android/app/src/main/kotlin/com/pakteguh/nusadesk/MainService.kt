@@ -176,11 +176,16 @@ class MainService : Service() {
                     // Android 11+ only lets a foreground service of type camera use it.
                     setCameraForegroundService(true)
                 }
-                CameraCapture.start(this)
+                CameraCapture.start(this, arg1.toIntOrNull() ?: 0)
             }
             "stop_camera" -> {
-                Log.d(logTag, "from rust:stop_camera")
-                CameraCapture.stop()
+                Log.d(logTag, "from rust:stop_camera $arg1")
+                val index = arg1.toIntOrNull()
+                if (index == null) {
+                    CameraCapture.stop()
+                } else {
+                    CameraCapture.stop(index)
+                }
             }
             "stop_capture" -> {
                 Log.d(logTag, "from rust:stop_capture")

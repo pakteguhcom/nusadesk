@@ -849,5 +849,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("nusadesk-camera-share", "Bagikan kamera"),
         ("nusadesk-camera-restart-tip", "Izin kamera diberikan. Hentikan lalu mulai lagi layanan agar kamera bisa dibagikan."),
         ("nusadesk-android-camera-tip", "Kamera HP belum bisa dibagikan. Di HP, buka NusaDesk, aktifkan \"Bagikan kamera\" lalu mulai ulang layanan."),
+        ("Camera", "Kamera"),
+        ("Back camera", "Kamera belakang"),
+        ("Front camera", "Kamera depan"),
     ].iter().cloned().collect();
 }

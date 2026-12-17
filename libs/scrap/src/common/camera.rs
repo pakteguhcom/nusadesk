@@ -339,51 +339,55 @@ impl CameraCapturer {
     }
 }
 
+// Android opens one camera at a time: the capturer started last owns the frames.
+#[cfg(target_os = "android")]
+static ANDROID_ACTIVE_CAMERA: std::sync::atomic::AtomicUsize =
+    std::sync::atomic::AtomicUsize::new(usize::MAX);
+
 #[cfg(target_os = "android")]
 impl Cameras {
-    fn android_camera() -> Option<DisplayInfo> {
-        let (width, height) = crate::android::ffi::get_camera_size();
-        if width == 0 || height == 0 {
-            return None;
-        }
-        Some(DisplayInfo {
-            x: 0,
-            y: 0,
-            name: "Camera".to_owned(),
-            width: width as _,
-            height: height as _,
-            online: true,
-            cursor_embedded: false,
-            scale: 1.0,
-            original_resolution: Some(Resolution {
-                width: width as _,
-                height: height as _,
+    fn android_cameras() -> Vec<DisplayInfo> {
+        crate::android::ffi::get_cameras()
+            .into_iter()
+            .map(|c| DisplayInfo {
+                x: 0,
+                y: 0,
+                name: c.name,
+                width: c.width as _,
+                height: c.height as _,
+                online: true,
+                cursor_embedded: false,
+                scale: 1.0,
+                original_resolution: Some(Resolution {
+                    width: c.width as _,
+                    height: c.height as _,
+                    ..Default::default()
+                })
+                .into(),
                 ..Default::default()
             })
-            .into(),
-            ..Default::default()
-        })
+            .collect()
     }
 
     pub fn all_info() -> ResultType<Vec<DisplayInfo>> {
-        let displays: Vec<DisplayInfo> = Self::android_camera().into_iter().collect();
+        let displays = Self::android_cameras();
         *SYNC_CAMERA_DISPLAYS.lock().unwrap() = displays.clone();
         *SYNC_CAMERA_INDICES.lock().unwrap() = (0..displays.len() as u32).collect();
         Ok(displays)
     }
 
     pub fn exists(index: usize) -> bool {
-        index == PRIMARY_CAMERA_IDX && Self::android_camera().is_some()
+        index < crate::android::ffi::get_cameras().len()
     }
 
     pub fn get_camera_resolution(index: usize) -> ResultType<Resolution> {
-        match Self::android_camera() {
-            Some(info) if index == PRIMARY_CAMERA_IDX => Ok(Resolution {
-                width: info.width,
-                height: info.height,
+        match crate::android::ffi::get_cameras().get(index) {
+            Some(c) => Ok(Resolution {
+                width: c.width as _,
+                height: c.height as _,
                 ..Default::default()
             }),
-            _ => bail!("No camera found at index {}", index),
+            None => bail!("No camera found at index {}", index),
         }
     }
 
@@ -403,6 +407,7 @@ impl Cameras {
 /// Frames come from MainService's camera capture as packed I420 and leave as RGBA.
 #[cfg(target_os = "android")]
 pub struct CameraCapturer {
+    index: usize,
     width: usize,
     height: usize,
     i420: Vec<u8>,
@@ -413,20 +418,20 @@ pub struct CameraCapturer {
 #[cfg(target_os = "android")]
 impl CameraCapturer {
     fn new(current: usize) -> ResultType<Self> {
-        if current != PRIMARY_CAMERA_IDX {
+        let Some(camera) = crate::android::ffi::get_cameras().into_iter().nth(current) else {
             bail!("No camera found at index {}", current);
-        }
-        let (width, height) = crate::android::ffi::get_camera_size();
-        if width == 0 || height == 0 {
-            bail!("Camera is not available");
-        }
-        if let Err(e) = crate::android::ffi::call_main_service_set_by_name("start_camera", None, None)
+        };
+        let index = current.to_string();
+        if let Err(e) =
+            crate::android::ffi::call_main_service_set_by_name("start_camera", Some(&index), None)
         {
             bail!("Failed to start the camera: {:?}", e);
         }
+        ANDROID_ACTIVE_CAMERA.store(current, std::sync::atomic::Ordering::SeqCst);
         Ok(CameraCapturer {
-            width,
-            height,
+            index: current,
+            width: camera.width,
+            height: camera.height,
             i420: Vec::new(),
             last: Vec::new(),
             rgba: Vec::new(),
@@ -437,7 +442,9 @@ impl CameraCapturer {
 #[cfg(target_os = "android")]
 impl Drop for CameraCapturer {
     fn drop(&mut self) {
-        crate::android::ffi::call_main_service_set_by_name("stop_camera", None, None).ok();
+        // MainService ignores this when another camera has been started since.
+        let index = self.index.to_string();
+        crate::android::ffi::call_main_service_set_by_name("stop_camera", Some(&index), None).ok();
     }
 }
 
@@ -490,12 +497,14 @@ impl TraitCapturer for CameraCapturer {
 
     #[cfg(target_os = "android")]
     fn frame<'a>(&'a mut self, _timeout: std::time::Duration) -> std::io::Result<Frame<'a>> {
-        if crate::android::ffi::get_camera_raw(&mut self.i420, &mut self.last).is_none() {
+        if ANDROID_ACTIVE_CAMERA.load(std::sync::atomic::Ordering::SeqCst) != self.index
+            || crate::android::ffi::get_camera_raw(&mut self.i420, &mut self.last).is_none()
+        {
             return Err(io::ErrorKind::WouldBlock.into());
         }
         let (w, h) = (self.width, self.height);
         let (cw, ch) = ((w + 1) / 2, (h + 1) / 2);
-        if self.i420.len() < w * h + 2 * cw * ch {
+        if self.i420.len() != w * h + 2 * cw * ch {
             return Err(io::ErrorKind::WouldBlock.into());
         }
         self.rgba.resize(w * h * 4, 0);

@@ -20,7 +20,7 @@ object FFI {
     external fun onVideoFrameUpdate(buf: ByteBuffer)
     external fun onAudioFrameUpdate(buf: ByteBuffer)
     external fun onCameraFrameUpdate(buf: ByteBuffer)
-    external fun setCameraInfo(width: Int, height: Int)
+    external fun setCameraInfo(info: String)
     external fun translateLocale(localeName: String, input: String): String
     external fun refreshScreen()
     external fun closeAllSessions()
