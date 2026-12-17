@@ -306,5 +306,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("nusadesk-start-with-windows", "Start NusaDesk when Windows starts"),
         ("nusadesk-start-with-windows-installed-tip", "NusaDesk is installed: its service already starts with Windows, so this device can be reached even before anyone signs in. This option also opens the NusaDesk window after you sign in."),
         ("nusadesk-start-with-windows-portable-tip", "NusaDesk is not installed: turn this on to open NusaDesk automatically after you sign in. To reach this device before anyone signs in, install NusaDesk."),
+        ("nusadesk-id-taken", "This ID is already used by another device. Choose another one."),
+        ("nusadesk-id-timeout", "No answer from the NusaDesk server. Check the connection and try again."),
     ].iter().cloned().collect();
 }

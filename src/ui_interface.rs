@@ -1603,6 +1603,11 @@ pub async fn change_id_shared_(id: String, old_id: String) -> &'static str {
     }
     join_all(futs).await;
     let err = *err.lock().unwrap();
+    if err == "server_not_support" {
+        // The open-source hbbs refuses an ID change over TCP, but accepts a free ID
+        // when the device registers it over UDP.
+        return change_id_by_register(&id, &old_id).await;
+    }
     if err.is_empty() {
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
         crate::ipc::set_config_async("id", id.to_owned()).await.ok();
@@ -1613,6 +1618,64 @@ pub async fn change_id_shared_(id: String, old_id: String) -> &'static str {
         }
     }
     err
+}
+
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+async fn read_id_state() -> (String, bool) {
+    let id = crate::ipc::get_config_async("id", 1_000)
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or_default();
+    // The service only reports a fingerprint once the server confirmed the key.
+    let confirmed = matches!(crate::ipc::get_config_async("fingerprint", 1_000).await, Ok(Some(_)));
+    (id, confirmed)
+}
+
+#[cfg(any(target_os = "android", target_os = "ios"))]
+async fn read_id_state() -> (String, bool) {
+    (Config::get_id(), Config::get_key_confirmed())
+}
+
+async fn write_id(id: &str) {
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    crate::ipc::set_config_async("id", id.to_owned()).await.ok();
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    {
+        Config::set_key_confirmed(false);
+        Config::set_id(id);
+    }
+}
+
+/// Changes the ID by registering it the way the device registers anyway. The server
+/// confirms a free ID; one held by another device answers UUID_MISMATCH, after which the
+/// device picks a random ID, so the old ID is put back.
+async fn change_id_by_register(id: &str, old_id: &str) -> &'static str {
+    write_id(id).await;
+    let mut taken = false;
+    // Registration runs every REG_INTERVAL (15 s): allow for a few rounds.
+    for _ in 0..50 {
+        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+        let (current, confirmed) = read_id_state().await;
+        if current == id {
+            if confirmed {
+                log::info!("ID changed from {} to {}", old_id, id);
+                return "";
+            }
+        } else {
+            taken = true;
+            break;
+        }
+    }
+    log::warn!("ID change to {} failed (taken: {}), restoring {}", id, taken, old_id);
+    if !old_id.is_empty() {
+        write_id(old_id).await;
+    }
+    if taken {
+        "nusadesk-id-taken"
+    } else {
+        "nusadesk-id-timeout"
+    }
 }
 
 async fn check_id(

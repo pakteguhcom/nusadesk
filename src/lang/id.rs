@@ -844,5 +844,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("nusadesk-start-with-windows", "Jalankan NusaDesk saat Windows dinyalakan"),
         ("nusadesk-start-with-windows-installed-tip", "NusaDesk sudah terpasang: layanannya sudah otomatis berjalan saat Windows menyala, sehingga perangkat ini bisa diakses bahkan sebelum ada yang login. Opsi ini juga membuka jendela NusaDesk setelah Anda login."),
         ("nusadesk-start-with-windows-portable-tip", "NusaDesk belum terpasang: aktifkan agar NusaDesk terbuka otomatis setelah Anda login. Agar perangkat bisa diakses sebelum ada yang login, pasang (install) NusaDesk."),
+        ("nusadesk-id-taken", "ID ini sudah dipakai perangkat lain. Silakan pilih ID lain."),
+        ("nusadesk-id-timeout", "Server NusaDesk tidak menjawab. Periksa koneksi lalu coba lagi."),
     ].iter().cloned().collect();
 }
